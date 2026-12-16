@@ -1,0 +1,178 @@
+:root {
+  color-scheme: dark;
+  --eclipse: #080A0F;
+  --mist: #111520;
+  --silver: #E6EAF2;
+  --lunar: #7C98B3;
+  --secondary: #abb7c9;
+  --line: rgb(124 152 179 / 20%);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: auto;
+  width: min(89%, 80rem);
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--eclipse);
+  color: var(--silver);
+  font: 1rem/1.65 system-ui, sans-serif;
+}
+
+header, footer {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding-block: clamp(1.2rem, 3vh, 2rem);
+}
+
+header {
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 1.15rem;
+}
+
+header::before {
+  content: "";
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  box-shadow: inset .36rem -.22rem var(--silver);
+  filter: drop-shadow(0 0 6px #7c98b34d);
+}
+
+header span, footer {
+  color: var(--secondary);
+  font: 400 .875rem/1.6 system-ui, sans-serif;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+small { font-size: inherit; }
+
+a {
+  color: var(--lunar);
+  text-decoration-color: var(--line);
+  text-underline-offset: .35em;
+}
+
+a:hover, a:focus-visible { color: var(--silver); }
+a:focus-visible { outline: 2px solid var(--lunar); outline-offset: 6px; }
+
+main {
+  align-self: center;
+  padding-block: clamp(2rem, 6vh, 5rem);
+  min-width: 0;
+}
+
+section, article {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background-color: var(--mist);
+  padding: clamp(1.5rem, 6vw, 5.5rem);
+}
+
+/* A backlit lunar disc and faint stars, drawn entirely in CSS. */
+section {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image: radial-gradient(circle at 75% 50%, #344660, transparent 35%),
+                    linear-gradient(105deg, transparent 30%, #080a0faa);
+}
+
+section::before, section::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+}
+
+section::before {
+  inset: 0;
+  background:
+    radial-gradient(circle at 17% 29%, #e6eaf280 .6px, transparent 1px) 0 0 / 113px 151px,
+    radial-gradient(circle at 61% 73%, #7c98b380 .7px, transparent 1.2px) 0 0 / 197px 127px,
+    radial-gradient(circle at 35% 51%, #e6eaf24d .6px, transparent 1px) 0 0 / 69px 83px;
+  mask-image: linear-gradient(90deg, transparent 28%, black 75%);
+}
+
+section::after {
+  width: 29%;
+  aspect-ratio: 1;
+  left: 75%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 78% 72%, #080a0f 35%, #0e1420 68%, #26354a 95%);
+  box-shadow: inset 3px 2px 5px -3px #fff, -2px -2px 2px -1px #e6eaf2,
+              -6px -5px 17px -6px #b7d8ff, -16px -14px 65px -12px #7c98b38c;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  letter-spacing: .23em;
+  text-transform: uppercase;
+  color: var(--lunar);
+  font-size: .75rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.status::before {
+  content: "";
+  width: 2.5rem;
+  height: 1px;
+  background: currentColor;
+}
+
+h1 {
+  font: 400 clamp(2rem, 5vw, 3.5rem)/1.1 Georgia, serif;
+  letter-spacing: -.045em;
+}
+
+section h1 {
+  margin: .32em 0;
+  font-size: clamp(3rem, 7.6vw, 7rem);
+  line-height: 1;
+}
+
+em { color: var(--lunar); }
+
+section p:last-child {
+  margin: 0;
+  max-width: 54%;
+  color: var(--secondary);
+  font-size: clamp(1rem, 1.35vw, 1.2rem);
+  text-wrap: balance;
+}
+
+/* Policy */
+article { max-width: 52rem; margin: auto; }
+article h1 { margin-top: 0; }
+article p, li { color: var(--secondary); }
+strong { color: var(--silver); }
+h2 { margin-top: 2em; font-size: 1.25rem; }
+
+@media (max-width: 44rem) {
+  section {
+    text-align: center;
+    padding: 49vw 1rem 2.5rem;
+    background-image: radial-gradient(circle at 50% 24vw, #344660, transparent 34vw);
+  }
+  section::after { left: 50%; top: 24vw; width: 36%; }
+  section::before { mask-image: linear-gradient(black, transparent 65%); }
+  .status, footer { justify-content: center; }
+  section h1 { font-size: 13vw; }
+  section p:last-child { max-width: 26ch; margin: auto; }
+  header { gap: .45rem; font-size: 1rem; }
+  header span { font-size: .8rem; }
+}
