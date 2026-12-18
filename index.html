@@ -3,25 +3,351 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23080A0F'/%3E%3Cpath fill='%23E6EAF2' d='M22 4A13 13 0 1 0 28 22A12 12 0 0 1 22 4Z'/%3E%3C/svg%3E">
   <title>Moon Stage — by Moon Realms</title>
   <link rel="stylesheet" href="style.css">
+  <script src="config.js" defer></script>
+  <template id="sdk">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"
+      integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+  </template>
+  <script src="legal.js" defer></script>
+  <script src="account.js" defer></script>
+  <script src="critiques.js" defer></script>
+  <script src="uploads.js" defer></script>
+  <script src="scenes.js" defer></script>
+  <script src="studio.js" defer></script>
+  <script src="library.js" defer></script>
+  <script src="player.js" defer></script>
 </head>
 <body>
-  <header>Moon Stage <span>— by Moon Realms</span></header>
+  <header>
+    <div class="wordmark">Moon Stage <span>— by Moon Realms</span></div>
+    <div id="submissions">
+      <button id="submitScore">Submit a Score</button>
+      <button id="submitScene">Submit a Scene</button>
+    </div>
+    <div class="account">
+      <button id="enter">Sign in</button>
+      <button id="userButton" hidden aria-expanded="false" aria-controls="userMenu">
+        <b id="display"></b><span aria-hidden="true">⌄</span>
+      </button>
+      <div id="userMenu" hidden>
+        <button id="editProfile">Profile</button>
+        <button id="myStudio" hidden>My Studio</button>
+        <button id="adminButton" hidden>Admin</button>
+        <button id="leave">Sign out</button>
+      </div>
+    </div>
+  </header>
+  <dialog id="studioDialog" aria-labelledby="studioTitle">
+    <div class="studioHead">
+      <div><small class="studioLabel">Moon Stage</small><h2 id="studioTitle">My Studio</h2></div>
+      <button id="studioRefresh">Refresh</button>
+      <button id="studioClose" aria-label="Close">×</button>
+    </div>
+    <div id="studioTabs" role="group" aria-label="Sections"></div>
+    <p id="studioStatus" role="status"></p>
+    <div id="studioList" tabindex="0" aria-label="Items"></div>
+    <div id="studioPager" hidden><button id="studioPrev">Previous</button><span id="studioPage"></span><button id="studioNext">Next</button></div>
+  </dialog>
+  <dialog id="accountDialog" aria-labelledby="accountHeading">
+    <button type="button" id="dismiss" aria-label="Close dialog">×</button>
+    <div class="label">Moon Stage</div>
+    <h2 id="accountHeading">Sign in</h2>
+    <form id="authForm" method="dialog">
+      <fieldset id="signupFields" hidden disabled>
+        <label>Display name<input id="newName" autocomplete="nickname" maxlength="80" required></label>
+        <label>Role<select id="newRole"></select></label>
+      </fieldset>
+      <label>Email<input id="email" type="email" autocomplete="username" required></label>
+      <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" id="authAction">Sign in</button>
+      <button type="button" class="switch" id="changeMode">Create an account</button>
+      <small>You can listen, vote and rate without an account.</small>
+    </form>
+    <form id="profileForm" hidden method="dialog">
+      <div class="badge raw" id="verified" hidden>Verified Credit</div>
+      <label>Display name<input id="profileName" autocomplete="nickname" required maxlength="80"></label>
+      <label>Role<select id="profileRole">
+        <option value="listener">Listener</option>
+        <option value="composer">Composer</option>
+        <option value="filmmaker">Filmmaker</option>
+        <option value="both">Both — composer and filmmaker</option>
+      </select></label>
+      <label>Bio<textarea id="bio" rows="4" placeholder="A few words about you"></textarea></label>
+      <label>Film credits URL (optional)<input id="creditsURL" type="url" placeholder="https://…"></label>
+      <small id="reviewNote" hidden>Changing this link removes verification until the new link is reviewed.</small>
+      <button id="saveProfile" class="primary">Save changes</button>
+    </form>
+    <p id="notice" role="status"></p>
+    <button id="reloadProfile" hidden>Retry</button>
+  </dialog>
+  <dialog id="scoreDialog" aria-labelledby="submitHeading">
+    <button id="closeScore" type="button" aria-label="Close submission">&times;</button>
+    <div class="label">Composer studio</div>
+    <h2 id="submitHeading">Submit a Score</h2>
+    <form id="scoreForm" method="dialog" hidden>
+      <fieldset id="scoreFields">
+        <label>Scene<select id="scoreScene" required></select></label>
+        <div class="uploadGrid">
+          <label>Score title<input id="scoreTitle" maxlength="150" required placeholder="Title of your score"></label>
+          <label>Composer display name<input id="scoreArtist" maxlength="80" required></label>
+        </div>
+        <fieldset class="disclosure">
+          <legend>Creation type · required</legend>
+          <div class="uploadGrid">
+            <label><input type="radio" name="creation" value="raw" required><span>HUMAN · RAW</span></label>
+            <label><input type="radio" name="creation" value="ai_assisted" required><span>AI-ASSISTED</span></label>
+          </div>
+          <small>Choose AI-Assisted if generative AI contributed to the music or performance.</small>
+        </fieldset>
+        <div class="uploadGrid">
+          <label>License<select id="scoreLicense">
+            <option>Creator Owned</option><option>CC-BY 4.0</option><option>CC0 1.0</option>
+          </select></label>
+          <label>Attribution (optional)<input id="scoreCredit" maxlength="600" placeholder="Credits or source link"></label>
+        </div>
+        <label>Audio file · MP3, OGG or WAV · 10 MB max
+          <input id="scoreFile" required type="file" accept=".mp3,.ogg,.wav">
+        </label>
+        <small>Anyone with the file link can listen. Remove identifying audio tags and submit only music you have permission to share. <a href="CONTENT_POLICY.md" aria-haspopup="dialog" aria-controls="policyDialog">Content policy</a></small>
+        <button id="publishScore" class="primary">Upload and publish</button>
+      </fieldset>
+    </form>
+    <progress id="scoreProgress" max="100" hidden aria-label="Audio upload"></progress>
+    <p id="scoreStatus" role="status"></p>
+    <button id="scoreProfile" hidden>Open profile</button>
+    <button id="retryScore" hidden>Try again</button>
+    <button id="scoreDone" class="primary" hidden>Done</button>
+  </dialog>
+  <dialog id="sceneDialog" aria-labelledby="sceneHeading">
+    <button id="closeScene" type="button" aria-label="Close scene submission">&times;</button>
+    <div class="label">Filmmaker studio</div>
+    <h2 id="sceneHeading">Submit a Scene</h2>
+    <form id="sceneForm" method="dialog" hidden>
+      <fieldset id="sceneFields">
+        <div class="uploadGrid">
+          <label>Scene title<input id="sceneTitle" required maxlength="150" placeholder="The crossing"></label>
+          <label>Director credit<input id="sceneDirector" required maxlength="120" autocomplete="off"></label>
+        </div>
+        <label>YouTube video URL or ID
+          <input id="sceneVideo" required autocapitalize="off" spellcheck="false" placeholder="https://youtu.be/…" aria-describedby="idHint">
+          <small id="idHint">Choose a video that allows embedding.</small>
+        </label>
+        <div class="uploadGrid timing">
+          <label>Duration (seconds)<input id="sceneDuration" type="number" min="1" max="2147483647" step="1" required placeholder="60"></label>
+          <label>Start time (optional, seconds)<input id="sceneStart" type="number" min="0" max="2147483646" step="1" placeholder="0"></label>
+        </div>
+        <label>Mood / brief notes<textarea id="sceneNotes" maxlength="1500" rows="2" placeholder="Quiet tension under pressure…"></textarea></label>
+        <div class="uploadGrid">
+          <label>License<select id="sceneLicense"><option>Creator Owned — Pitch Only</option><option>CC-BY 4.0</option><option>CC0 1.0</option></select></label>
+          <label><span id="creditLabel">Attribution (optional)</span><input id="sceneAttribution" maxlength="1000" placeholder="Creator, source and changes"></label>
+        </div>
+        <fieldset class="disclosure">
+          <legend>Visibility</legend>
+          <div class="uploadGrid">
+            <label><input type="radio" name="visibility" value="public_arena"><span>Public Arena</span></label>
+            <label><input type="radio" name="visibility" value="private_vault" checked><span>Private Vault</span></label>
+          </div>
+          <small id="visibilityHint"></small>
+        </fieldset>
+        <button id="saveScene" class="primary" type="submit">Save to Private Vault</button>
+      </fieldset>
+    </form>
+    <p id="sceneStatus" role="status"></p>
+    <button id="sceneProfile" hidden>Open profile</button>
+    <button id="retryScene" hidden>Try again</button>
+    <button id="sceneDone" class="primary" hidden>Done</button>
+    <details id="vaultScenes" hidden>
+      <summary>My private scenes</summary>
+      <ul id="vaultList"></ul>
+    </details>
+  </dialog>
+  <dialog id="libraryDialog" aria-labelledby="libraryTitle">
+    <div class="libraryHead">
+      <div><small class="studioLabel">Public Arena</small><h2 id="libraryTitle">Browse Scenes</h2></div>
+      <button id="closeLibrary" aria-label="Close scene library" autofocus>×</button>
+    </div>
+    <div class="libraryFields">
+      <label>Search<input type="search" id="sceneSearch" placeholder="Title, director or mood" autocomplete="off"></label>
+      <label>Status<select id="sceneFilter">
+        <option value="">All scenes</option>
+        <option value="ready">Ready for duels</option>
+        <option value="needs">Needs scores</option>
+      </select></label>
+    </div>
+    <div class="libraryMeta"><span id="libraryCount" role="status"></span><button id="resetFilters">Clear filters</button></div>
+    <p id="libraryEmpty" hidden>No matching scenes. Try a different search or status.</p>
+    <nav id="films" aria-label="Public scenes" hidden></nav>
+  </dialog>
   <main>
-    <section>
-      <p class="status">Coming soon</p>
-      <h1>One scene.<br><em>Two scores.</em></h1>
-      <p>Listen blind. Which score serves the scene best?</p>
+    <div class="heading">
+      <h1 id="title">Eclipse</h1>
+      <span class="label">Blind arena</span>
+      <div class="sceneTools">
+        <button id="browseScenes" hidden aria-haspopup="dialog" aria-controls="libraryDialog">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>Browse Scenes
+        </button>
+        <button id="copyScene" hidden>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 7H5a4 4 0 0 0 0 8h3m4 0h3a4 4 0 0 0 0-8h-3M6 11h8"/></svg>Copy share link
+        </button>
+      </div>
+    </div>
+    <p id="copyFeedback" role="status"></p>
+    <input type="text" readonly id="manualLink" aria-label="Share link" hidden>
+    <p id="linkWarning" role="status" hidden>This scene is unavailable. Another public scene is shown.</p>
+    <p id="director"  hidden></p>
+    <p id="mood">Match each pulse of light to the beat of the score.</p>
+    <section aria-label="Synchronized player">
+      <div class="frame">
+        <div id="youtube" hidden></div>
+        <video id="local" muted playsinline preload="none" aria-label="Eclipse timing clip"></video>
+      </div>
+      <audio preload="auto"></audio>
+      <audio preload="auto"></audio>
+      <div class="controls">
+        <div class="transport">
+          <button id="play" disabled>Play</button>
+          <input id="seek" type="range" aria-label="Scene time" min="0" max="60" step="0.01" value="0" disabled>
+          <output id="time" aria-live="off">0:00 / 1:00</output>
+        </div>
+        <div class="choices" role="group" aria-label="Choose soundtrack">
+          <button aria-pressed="true">Score A</button>
+          <button aria-pressed="false">Score B</button>
+          <button aria-pressed="false">Mute Music (Scene Only)</button>
+        </div>
+        <div id="ballot" hidden>
+          <div class="label">Which score fits?</div>
+          <div class="winners" role="group" aria-label="Choose a winner">
+            <button aria-pressed="false">Score A fits the scene better</button>
+            <button aria-pressed="false">Score B fits the scene better</button>
+          </div>
+          <div class="vote-row">
+            <div>
+              <small id="ratingLabel">Rate the winner (optional)</small>
+              <div id="stars" role="group" aria-labelledby="ratingLabel"></div>
+            </div>
+            <button id="submitVote" disabled>Submit vote</button>
+          </div>
+        </div>
+        <div id="result" tabindex="-1" hidden>
+          <div class="label">The scores revealed</div>
+          <div id="identities"></div>
+          <div class="split-labels"><span id="leftPct"></span><span id="rightPct"></span></div>
+          <div class="split" aria-hidden="true"><div id="share"></div></div>
+          <div class="vote-row">
+            <small id="total"></small>
+            <button id="next">Next Scene Duel &rarr;</button>
+          </div>
+        </div>
+        <button id="savedResult" hidden>View saved result</button>
+        <button id="skipVoted" hidden>Next Scene Duel &rarr;</button>
+        <p id="feedback" role="status"></p>
+      </div>
     </section>
+    <section id="critiques" aria-labelledby="critiqueTitle" hidden>
+      <div class="discussion-top">
+        <h2 id="critiqueTitle">Critiques</h2>
+        <button id="refreshNotes">Refresh</button>
+      </div>
+      <div id="guestNote" hidden>
+        <span>Sign in to leave a written critique on this score.</span>
+        <button id="noteSignIn">Sign in</button>
+      </div>
+      <form id="noteForm" hidden>
+        <div class="note-toolbar">
+          <div id="noteTarget" role="group" aria-label="Score to critique">
+            <button type="button" aria-pressed="true">Score A</button>
+            <button type="button" aria-pressed="false">Score B</button>
+          </div>
+          <span id="noteCount">0 / 600</span>
+        </div>
+        <textarea id="noteBody" required rows="3" aria-label="Written critique" aria-describedby="noteCount" placeholder="How did the music change your experience of the scene?"></textarea>
+        <div class="note-actions">
+          <small>Your name and role will appear with your critique.</small>
+          <button type="submit" id="postNote" disabled>Post critique</button>
+        </div>
+      </form>
+      <p id="postStatus" role="status"></p>
+      <ol id="notes"></ol>
+      <p id="notesStatus" role="status"></p>
+      <button id="olderNotes" hidden>Show older critiques</button>
+    </section>
+    <div class="info">
+      <span id="status" role="status">Loading scene…</span>
+      <button id="fallback" hidden>Use local clip</button>
+      <a id="retry" href="" hidden>Retry connection</a>
+    </div>
+    <div id="credit" hidden></div>
+    <details id="credits" hidden>
+      <summary>Music credits &amp; licenses</summary>
+      <ul id="music"></ul>
+    </details>
   </main>
+  <dialog class="legalDialog" id="policyDialog" aria-labelledby="policyTitle">
+    <div class="legalHead">
+      <div><small class="studioLabel">Moon Stage · Moon Realms</small><h2 id="policyTitle">Content &amp; Attribution Policy</h2></div>
+      <button type="button" aria-label="Close" autofocus>×</button>
+    </div>
+    <div class="legalText" tabindex="0">
+        <h3>Who owns the work?</h3>
+        <p>Filmmakers retain 100% ownership of their original uploaded scenes. Composers retain 100% ownership of their original scores. Uploading transfers no ownership to Moon Stage, Moon Realms or another participant.</p>
+        <p>Only submit work you own or have permission to share in this way. This includes footage, performances, samples and recordings. Collaborators and third parties keep their rights.</p>
+        <h3>What may Moon Stage do?</h3>
+        <p>You give Moon Stage only non-exclusive permission to stream and display your submission on Moon Stage, including playing a score alongside a scene for evaluation. You remain free to publish or license your work elsewhere.</p>
+        <p>This permission does not cover selling your work, training AI on it or distributing it for reuse. Winning a duel gives a filmmaker no automatic right to use the score in a film. Any use beyond existing permissions needs separate approval from the rights holder.</p>
+        <h3>How do we credit open works?</h3>
+        <p>Moon Stage requires attribution for every open-license work used to seed the platform, including Creative Commons material and Blender Open Movies. Check the license for each work before using it. It must permit the intended use, including any edits or new soundtrack.</p>
+        <p>Show the title, creator, source link, license name and version, and license link alongside the work. Preserve required notices and describe changes, such as trimming a scene or replacing its music. Never hide required credits for a blind vote. If credit would reveal a competing composer, keep that entry out of blind voting.</p>
+        <h3>How must composers label tracks?</h3>
+        <p>Choose one truthful label for every track. Correct any inaccurate disclosure.</p>
+        <p><strong>Human &#x27;Raw&#x27;</strong> means people created the music and performances without generative AI. Editing, mixing and conventional virtual instruments are allowed.</p>
+        <p><strong>AI-Assisted</strong> means generative AI created or contributed any part of the music or performance, including a melody, arrangement, vocal or instrumental passage. This includes fully generated tracks.</p>
+        <p>In a blind duel, listeners see competing composers’ names and disclosure badges only after voting.</p>
+        <h3>Does the code license cover media?</h3>
+        <p>The MIT license covers the web application code. Scenes, scores and other media remain subject to their own rights and licenses.</p>
+    </div>
+  </dialog>
+  <dialog class="legalDialog" id="licenseDialog" aria-labelledby="licenseTitle">
+    <div class="legalHead">
+      <div><small class="studioLabel">Moon Stage · Moon Realms</small><h2 id="licenseTitle">MIT License</h2></div>
+      <button type="button" aria-label="Close" autofocus>×</button>
+    </div>
+    <div class="legalText" tabindex="0">
+        <p class="scopeNote">This license covers the web application code. Scenes, music and other media keep their own licenses.</p><p>Copyright (c) 2026 Moon Realms</p>
+        <p>Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the &quot;Software&quot;), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:</p>
+        <p>The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</p>
+        <p>THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
+    </div>
+  </dialog>
+  <dialog class="legalDialog" id="privacyDialog" aria-labelledby="privacyTitle">
+    <div class="legalHead">
+      <div><small class="studioLabel">Moon Stage · Moon Realms</small><h2 id="privacyTitle">Privacy</h2></div>
+      <button type="button" aria-label="Close" autofocus>×</button>
+    </div>
+    <div class="legalText" tabindex="0">
+        <h3>Listening and voting</h3>
+        <p>You can listen and vote without an account. When you vote, Moon Stage creates a random browser token called a session fingerprint. It does not measure your hardware. Local storage holds the token and a record of completed pairs with a guest marker or user ID. Supabase stores the token, vote, optional rating, time and account ID when signed in. These records help limit repeat voting and restore results. Clearing browser data removes local records, not submissions on the server.</p>
+        <h3>Accounts and feedback</h3>
+        <p>Supabase Auth handles email addresses and passwords and stores a sign-in session in this browser. Sign out on shared devices. Moon Stage stores your display name, role, bio and optional credits link. Admins can review submitted credits. After a duel, other voters can read critiques with the author&#x27;s display name, role, verification status and posting time. Signed-in accounts also have a record of scores unlocked for critiques.</p>
+        <h3>Scenes and music</h3>
+        <p>Moon Stage stores YouTube references, timing, scene descriptions, credits and visibility settings. Private drafts are available to their owner and authorized admins. YouTube privacy settings are separate. Published scenes are public.</p>
+        <p>Supabase Storage holds submitted audio in a public bucket. Anyone with a file URL can listen or save a copy, even after a score is hidden. Moon Stage stores the uploader ID, title, composer credit, creation label, license and attribution. Blind playback hides those credits until a vote. Remove personal metadata, cover art and spoken identifiers before uploading.</p>
+        <h3>Other services</h3>
+        <p>The site host, Supabase, the jsDelivr script service and YouTube receive network requests that may include your IP address and browser information. YouTube may use cookies or similar storage when its player loads. Their own privacy practices apply.</p>
+        <h3>Your choices</h3>
+        <p>You can edit your profile and delete unpublished drafts in My Studio. Signing out does not erase votes, ratings or published contributions. For questions or removal requests, contact Moon Realms directly. Do not include passwords or session tokens.</p>
+    </div>
+  </dialog>
   <footer>
     <small>© 2026 Moon Realms</small>
     <nav aria-label="Legal">
-      <a href="CONTENT_POLICY.md">Content &amp; Attribution Policy</a>
-      <a href="LICENSE">License</a>
+      <a href="CONTENT_POLICY.md" aria-haspopup="dialog" aria-controls="policyDialog">Content &amp; Attribution Policy</a>
+      <a href="LICENSE" aria-haspopup="dialog" aria-controls="licenseDialog">License</a>
+      <a href="PRIVACY.md" aria-haspopup="dialog" aria-controls="privacyDialog">Privacy</a>
     </nav>
   </footer>
 </body>
 </html>
-
